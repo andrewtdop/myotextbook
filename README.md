@@ -11,7 +11,10 @@ MYOTextbook allows educators and researchers to compile content from multiple so
 - **Multi-Source Content**: Combine URLs, Wikipedia articles, uploaded files, and images
 - **Website Caching**: Save snapshots of web content to preserve current versions
 - **Drag-and-Drop Ordering**: Easily rearrange content items
-- **Export Formats**: Generate PDF or EPUB files with professional formatting
+- **Export Formats**: Generate PDF, EPUB, or Markdown files, named after the project
+- **One Continuous Book**: Appended PDFs are listed in the table of contents and carry the book's page numbers
+- **Project Export and Import** (admins): Move a project, with its files and saved pages, into another project or site
+- **Copyright Confirmation**: Creating, copying, or importing a project requires confirming the copyright statement; who confirmed and when is stored with the project
 - **Version Control**: Track changes and create copies of projects
 - **Collaboration**: Share projects with other users
 - **User Management**: Admin controls for user access and permissions
@@ -19,22 +22,26 @@ MYOTextbook allows educators and researchers to compile content from multiple so
 
 ## Prerequisites
 
-- **Node.js** v18 or higher
-- **Pandoc** (for document conversion)
-- **pdfinfo** and **qpdf** (for PDF processing, usually comes with poppler-utils)
+- **Node.js** 24 LTS (22.22.2+ also works)
+- **Pandoc** 3 or later (document conversion; 2.x works with plainer figures)
+- **Tectonic** or **XeLaTeX** (PDF output)
+- **Poppler** (reads uploaded PDFs) and **qpdf** (prepares them for the book)
+- **ImageMagick** and **librsvg** (convert WebP, AVIF, GIF, and SVG pictures)
 - **Mailgun Account** (optional, for email notifications)
 
 ### Installing System Dependencies
 
 **macOS:**
 ```bash
-brew install pandoc poppler
+brew install pandoc tectonic poppler qpdf imagemagick librsvg
 ```
 
 **Ubuntu/Debian:**
 ```bash
-sudo apt-get install pandoc poppler-utils qpdf
+sudo apt-get install pandoc poppler-utils qpdf imagemagick librsvg2-bin
 ```
+Install Tectonic from https://tectonic-typesetting.github.io/ (or `texlive-xetex`). If `pandoc --version`
+reports 2.x, install a current release from https://github.com/jgm/pandoc/releases.
 
 **Windows:**
 - Download Pandoc from https://pandoc.org/installing.html
@@ -63,6 +70,13 @@ cp .env.example .env
 # Required: Session secret for secure sessions
 SESSION_SECRET=your-random-secret-string-here
 
+# Required in production: public URL (used in emailed password links)
+PUBLIC_BASE_URL=https://yourdomain.com
+
+# First run only: creates the first admin account
+BOOTSTRAP_ADMIN_USERNAME=admin@yourdomain.com
+BOOTSTRAP_ADMIN_PASSWORD=a-long-passphrase-of-12+-characters
+
 # Optional: Mailgun configuration for email notifications
 MAILGUN_API_KEY=your-mailgun-api-key
 MAILGUN_DOMAIN=mg.yourdomain.com
@@ -71,9 +85,9 @@ MAILGUN_DOMAIN=mg.yourdomain.com
 # MYOT_DATA_DIR=/path/to/data/directory
 ```
 
-5. **Start the server:**
+5. **Start the server** (builds the CSS, then starts):
 ```bash
-node server.js
+npm start
 ```
 
 The application will be available at `http://localhost:8080`
@@ -82,30 +96,29 @@ The application will be available at `http://localhost:8080`
 
 ### Creating the First Admin User
 
-On first run, the database will be created automatically. You need to create an admin user:
+On first run, the database is created automatically. If no admin exists, the server creates one from
+`BOOTSTRAP_ADMIN_USERNAME` / `BOOTSTRAP_ADMIN_PASSWORD` in `.env` (password: at least 12 characters).
+After the first start, **remove `BOOTSTRAP_ADMIN_PASSWORD` from `.env`**.
 
-1. Stop the server (Ctrl+C)
-2. Run the following command to create an admin user:
+### Password Security
 
-```bash
-node -e "
-import Database from 'better-sqlite3';
-const db = new Database('./data/db.sqlite');
-const now = new Date().toISOString();
-db.prepare(\`
-  INSERT INTO users (username, password, first_name, last_name, email, is_admin, created_at, updated_at)
-  VALUES (?, ?, ?, ?, ?, 1, ?, ?)
-\`).run('admin@yourdomain.com', 'changeme', 'Admin', 'User', 'admin@yourdomain.com', now, now);
-console.log('Admin user created!');
-db.close();
-"
-```
+- Passwords are hashed with scrypt (Node's built-in crypto); plaintext passwords from older
+  databases are hashed automatically on startup. **Back up `data/db.sqlite` before upgrading**;
+  the migration can't be undone.
+- Minimum 12 characters; common passwords and passwords containing the username are rejected.
+- Users who forget their password use "Forgot password?" on the login dialog to get a 30-minute,
+  single-use reset link. Changing or resetting a password signs out the user's other sessions.
+- Login is rate limited per IP and per account; the access-request, forgot-password, fetch and
+  export endpoints are also rate limited.
 
-3. Restart the server
-4. Log in with:
-   - Username: `admin@yourdomain.com`
-   - Password: `changeme`
-5. **Important:** Change the password immediately after first login via Profile page
+### Web Fetching (MYOTextBot)
+
+The server fetches pages as `MYOTextBot` with an honest User-Agent linking to `/bot.html`. It reads
+`robots.txt` and honours `Crawl-delay`, sends one request at a time per host (1s apart by default),
+backs off on HTTP 429/503, revalidates with ETag/Last-Modified, and does not try to get past bot
+challenges. With `ROBOTS_POLICY=warn` (default) disallowed pages are still fetched but the user is
+warned; set `ROBOTS_POLICY=block` to refuse them. Requests to private/internal network addresses are
+blocked (SSRF protection).
 
 ## Configuration
 
@@ -150,6 +163,16 @@ myotextbook/
 ├── server.js              # Main server file
 ├── package.json           # Node.js dependencies
 ├── .env                   # Environment configuration (create from .env.example)
+├── lib/                   # Server modules
+│   ├── exporter.js       # PDF/EPUB/Markdown export pipeline
+│   ├── ast.js            # Cleans and assembles content as Pandoc's document tree
+│   ├── html.js           # Extracts article content from web pages
+│   ├── pdf.js, images.js # Uploaded PDFs and pictures
+│   ├── projectBundle.js  # Project export and import (.zip)
+│   ├── fetcher.js        # Polite web fetching
+│   └── tools.js          # Runs command-line tools
+├── src/styles.css         # Tailwind entry point; the UCO colors are defined here
+├── test/                  # Automated tests (npm test)
 ├── public/                # Frontend files
 │   ├── index.html         # Main HTML
 │   ├── app.js            # Frontend JavaScript
@@ -185,9 +208,10 @@ The SQLite database includes the following tables:
 **CSV Format for Bulk Upload:**
 ```csv
 username,password,first_name,last_name,affiliation,email,is_admin
-user1@example.com,password1,John,Doe,University A,user1@example.com,0
-user2@example.com,password2,Jane,Smith,University B,user2@example.com,0
+user1@example.com,,John,Doe,University A,user1@example.com,0
+user2@example.com,,Jane,Smith,University B,user2@example.com,0
 ```
+Leave `password` blank to email each user a link to choose their own (recommended).
 
 ### Access Request System
 
@@ -195,7 +219,7 @@ Users can request access without admin intervention:
 1. User clicks "Profile" → "Request Access"
 2. Admin receives email notification
 3. Admin approves/declines in Profile page
-4. User receives email with credentials (if approved)
+4. User receives an email with a link to choose their password (if approved)
 
 See `ACCESS_REQUEST_GUIDE.md` for detailed workflow.
 
@@ -243,8 +267,11 @@ sudo ufw enable
 5. **Set production environment variables**:
 ```env
 SESSION_SECRET=generate-a-long-random-secret
+PUBLIC_BASE_URL=https://yourdomain.com
 NODE_ENV=production
 ```
+The server refuses to start in production without `SESSION_SECRET`. Keep `proxy_set_header Host $host;`
+in nginx: state-changing API requests must come from the site's own origin.
 
 6. **Regular backups** of `data/db.sqlite` and `data/uploads/`
 
@@ -285,12 +312,14 @@ MYOT_DATA_DIR=/usr/local/var/myotextbook
 # Install dependencies
 npm install
 
-# Run server (auto-restarts not included)
-node server.js
+# Build CSS and run with auto-restart on changes (node --watch)
+npm run dev
 
-# For auto-restart on changes, use nodemon:
-npm install -g nodemon
-nodemon server.js
+# Rebuild CSS on template changes (separate terminal)
+npm run watch:css
+
+# Run tests
+npm test
 ```
 
 ### API Endpoints
@@ -299,9 +328,11 @@ Key endpoints for integration:
 
 - `POST /api/auth/login` - User authentication
 - `GET /api/projects` - List projects
-- `POST /api/projects` - Create project
+- `POST /api/projects` - Create project (requires `copyrightAck: true`, as do copy and import)
 - `GET /api/projects/:id` - Get project details
-- `POST /api/projects/:id/export` - Export project
+- `POST /api/projects/:id/export` - Export as PDF, EPUB, or Markdown
+- `GET /api/projects/:id/bundle` - Download the project itself as a .zip (admin)
+- `POST /api/projects/import` - Import a project .zip (admin)
 - `POST /api/access-request` - Submit access request
 
 See source code for complete API documentation.
@@ -311,6 +342,14 @@ See source code for complete API documentation.
 For issues, questions, or contributions:
 - GitHub Issues: myotextbook/issues
 - Email: andrew@andrewvarsanyi.com
+
+## License
+
+Copyright (C) 2025-2026 Andrew Varsanyi
+
+MYOTextbook is free software under the GNU General Public License, version 3 or (at your option) any
+later version. See [LICENSE](LICENSE). The license covers the software, not the materials users
+collect with it; users are responsible for respecting the copyright of those materials.
 
 ## Credits
 

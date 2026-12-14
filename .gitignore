@@ -15,3 +15,6 @@ data/db.sqlite-shm
 
 # Env / secrets (if you add one later)
 .env
+
+# Built CSS (npm run build:css)
+public/styles.css

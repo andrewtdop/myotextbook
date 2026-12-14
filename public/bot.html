@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>MYOTextBot: About Our Crawler</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-white text-black">
+  <main class="max-w-3xl mx-auto p-6 space-y-4">
+    <h1 class="text-2xl font-bold text-brand-600">MYOTextBot</h1>
+    <p>
+      MYOTextBot is the fetcher used by <a class="text-brand-600 underline" href="/">MYOTextbook</a>, a tool
+      educators use to assemble course readers from web pages they choose. It is not a general-purpose
+      crawler: it only requests pages that a signed-in user has added to a project, plus the images on those pages.
+    </p>
+    <h2 class="text-lg font-semibold">How it behaves</h2>
+    <ul class="list-disc pl-6 space-y-1">
+      <li>Identifies itself with the User-Agent <code>MYOTextBot/&lt;version&gt;</code> and a link to this page.</li>
+      <li>Reads <code>robots.txt</code> and honours <code>Crawl-delay</code>. Rules for <code>User-agent: MYOTextBot</code> take precedence over <code>*</code>.</li>
+      <li>Sends at most one request at a time to a host, at least one second apart.</li>
+      <li>Backs off when it receives HTTP 429 or 503, following <code>Retry-After</code>.</li>
+      <li>Revalidates with <code>ETag</code> / <code>Last-Modified</code> instead of downloading unchanged pages again.</li>
+      <li>Does not attempt to get around CAPTCHAs, bot challenges, logins or paywalls.</li>
+    </ul>
+    <h2 class="text-lg font-semibold">Opting out</h2>
+    <p>To block MYOTextBot, add this to your site's <code>robots.txt</code>:</p>
+    <pre class="bg-gray-100 rounded p-3 text-sm">User-agent: MYOTextBot
+Disallow: /</pre>
+    <p>Users who add a page from your site will then be told that the site asks not to be fetched automatically.</p>
+  </main>
+</body>
+</html>

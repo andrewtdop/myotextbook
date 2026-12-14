@@ -43,9 +43,9 @@ If you don't have an account:
    - Email
    - Affiliation (optional)
 4. Click **Submit Request**
-5. You'll receive an email with your credentials once approved by an administrator
+5. Once an administrator approves your request, you'll receive an email with a link to choose your password
 
-**Note:** If you already have an account but forgot your password, submit a new request with the same email - the system will automatically send you your existing credentials.
+**Forgot your password?** Click **Forgot password?** in the login dialog. You'll get an email with a reset link that works once and expires after 30 minutes.
 
 ### Dashboard Overview
 
@@ -55,6 +55,7 @@ After logging in, you'll see the **Projects Dashboard** with:
 - **Projects table** - Shows all your projects and shared projects
 - **New Project button** - Create a new textbook
 - **Profile button** - Manage your account
+- **Import Project button** - (Admin only) Bring in a project file from this or another MYOTextbook site
 - **Add User button** - (Admin only) Create new user accounts
 - **Log Out button** - End your session
 
@@ -67,9 +68,10 @@ After logging in, you'll see the **Projects Dashboard** with:
 <img width="3422" height="1466" alt="CleanShot 2025-12-15 at 16 59 34@2x" src="https://github.com/user-attachments/assets/24979195-147f-4cc3-abb5-93a06c7bcc80" />
 
 1. Click the **"New Project"** button in the top-right corner
-2. The editor view opens with an empty project
-3. Enter a **project name** in the title field at the top
-4. Add **keywords** (comma-separated) to help organize and search for your project
+2. Enter a **project name**
+3. Read the copyright statement and tick the box to confirm it. MYOTextbook records who confirmed it and when.
+4. Click **"Create Project"**. The editor opens with an empty project.
+5. Add **keywords** (comma-separated) to help organize and search for your project
    - Example: `history, world war 2, economics`
 
 ### Step 2: Understanding the Editor Interface
@@ -148,7 +150,7 @@ Extracts and includes content from any website.
 
 **Bot Protection:** Some websites block automated access (like Cloudflare). If this happens:
 - The page will be skipped during export
-- You'll see a notification listing failed pages
+- The finished export window lists what was left out and why
 - Consider using a different source or manually saving the content
 
 <img width="1940" height="654" alt="CleanShot 2025-12-15 at 17 01 42@2x" src="https://github.com/user-attachments/assets/b8b87f59-10dc-4463-a92c-6fa75beab836" />
@@ -211,7 +213,10 @@ Converts and includes PDF or Word documents.
 - PDF (`.pdf`)
 - Word Documents (`.docx`)
 
-**Note:** The system converts documents to markdown format for consistent styling with the rest of your textbook.
+**How files appear in your textbook:**
+- A **PDF** keeps its own pages in a PDF export. They are scaled down slightly so the textbook's page number fits underneath, and the document is listed in the table of contents. Links inside the original PDF are not clickable.
+- In an **EPUB**, the PDF's text is included so it adapts to the screen. Scanned PDFs are included as page images (first 100 pages).
+- A **Word document** is restyled to match the rest of the textbook, pictures included.
 
 **Example:**
 - Title: `Lecture Notes: The Civil Rights Movement`
@@ -359,7 +364,8 @@ Best for: Printing, sharing as a document, preserving exact layout
 - Automatic page numbering
 - Table of contents with page numbers
 - Preserved images and formatting
-- Attribution page at the end
+- Credits page at the end, listing your web and Wikipedia sources
+- Appended PDFs listed in the table of contents and numbered with the rest of the book
 
 <img width="2008" height="1924" alt="CleanShot 2025-12-15 at 17 07 09@2x" src="https://github.com/user-attachments/assets/856f5f1e-a6f8-4e7c-9233-8fa6b9fd8c1a" />
 
@@ -387,9 +393,10 @@ Best for: E-readers, tablets, responsive reading on different devices
 
 During export, you'll see a progress modal showing:
 
-1. **Building content** - Converting items to markdown
-2. **Processing images** - Embedding and formatting images
-3. **Generating document** - Creating the final file
+1. **Added: (item title)** - Each item as it is fetched and prepared
+2. **Building the PDF** (or EPUB) - Creating the final file
+
+Images are downloaded one at a time from each site, so a project with many pictures can take a minute.
 
 **If pages fail to load:**
 - You'll see a notification listing failed pages
@@ -406,10 +413,8 @@ During export, you'll see a progress modal showing:
 Exported files are downloaded to your browser's default download folder.
 
 **File naming:**
-- Format: `ProjectName-timestamp.pdf` or `ProjectName-timestamp.epub`
-- Example: `American_History_101-1702684523456.pdf`
-
-**Tip:** Rename the file to something more meaningful after downloading.
+- Files are named after the project: `American History 101.pdf` or `American History 101.epub`
+- To change the file name, rename the project, click **Save Project**, and export again
 
 ---
 
@@ -420,9 +425,9 @@ MYOTextbook includes basic version control to track changes and create copies.
 ### Creating a Copy
 
 **To create a copy of a project:**
-1. In the projects table, click the **"Copy"** button for any project
-2. A copy is created with " (Copy)" appended to the name
-3. The copy opens in the editor automatically
+1. Open a project that belongs to someone else and click **"Copy and Edit"**
+2. Tick the box to confirm the copyright statement, then click **"Create Copy"**
+3. A copy is created with " (Copy)" appended to the name and opens in the editor
 4. You can now edit the copy without affecting the original
 
 **Use cases:**
@@ -483,8 +488,9 @@ Access your profile by clicking the **Profile** button (when logged in).
 - First Name
 - Last Name
 - Affiliation
-- Email
-- Password (optional - leave blank to keep current password)
+- Password: enter your current password and a new one (at least 12 characters). Leave both blank to keep your current password.
+
+Your email address is shown but can only be changed by an administrator.
 
 **To save changes:**
 1. Edit the fields
@@ -505,7 +511,7 @@ Users with admin privileges see additional features.
 1. Click **"Add User"** button in the header
 2. Fill out the user form:
    - Username (usually email)
-   - Password
+   - Password (leave blank to email the user a link to choose their own)
    - First Name
    - Last Name
    - Affiliation
@@ -524,6 +530,23 @@ Users with admin privileges see additional features.
 5. Review the success message
 
 <img width="900" height="132" alt="CleanShot 2025-12-15 at 17 09 32@2x" src="https://github.com/user-attachments/assets/8c254ec3-a3ec-4fed-a5cb-83a984a2a94e" />
+
+---
+
+#### Exporting and Importing Projects
+
+Admins can save a whole project as a file and load it into another project or another MYOTextbook site.
+
+**To export a project:**
+1. Open the project
+2. In **Export options**, click **"Export Project (.zip)"**
+
+The file holds the project's settings, items, uploaded files, and saved web pages. It leaves out comments, version history, and user accounts.
+
+**To import a project:**
+1. Click **"Import Project"** in the header and choose the .zip file
+2. Under **Import into**, choose **A new project** or an existing one. Importing into an existing project adds the items after the ones it already has; it keeps its own title page.
+3. Tick the box to confirm the copyright statement, then click **"Import"**
 
 ---
 

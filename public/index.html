@@ -11,52 +11,33 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
-  <!-- libs -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-
-  <style>
-    .cell { padding: .5rem; }
-    .cell-view { cursor: text; border-radius: .375rem; }
-    .cell-view:hover { background: rgba(0,0,0,.05); }
-    .cell-input { width: 100%; border: 1px solid #ccc; border-radius: .375rem; padding: .4rem .55rem; color: black; }
-    .badge { display:inline-block; padding:.25rem .4rem; border:1px solid #ccc; border-radius:.375rem; font-size:.8rem; color:black; background:#f9f9f9; }
-    .drag-handle { user-select: none; }
-    
-    /* Screen reader only - visually hidden but accessible to assistive technologies */
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border-width: 0;
-    }
-  </style>
+  <!-- styles are built from src/styles.css (npm run build:css); libs are served locally -->
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/vendor/Sortable.min.js"></script>
 </head>
 <body class="bg-white text-black">
-  <div class="max-w-5xl mx-auto p-6 space-y-6">
-    <header class="flex items-center justify-between" role="banner">
+  <header class="bg-brand-600 border-b-4 border-gold-400">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
-        <h1 class="text-2xl font-bold text-red-600">MYOTextbook</h1>
-        <span class="text-sm text-gray-500 font-medium bg-gray-100 px-2 py-1 rounded" aria-label="Version 1.3">v1.3</span>
+        <h1 class="text-2xl font-bold text-white">MYOTextbook</h1>
+        <span class="text-sm text-brand-700 font-medium bg-gold-400 px-2 py-0.5 rounded">v1.5</span>
       </div>
-      <nav class="flex items-center gap-2" aria-label="Main navigation">
-        <button id="newProjectBtn" class="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 active:bg-red-800 text-white" aria-label="Create a new project">New Project</button>
-        <button id="profileBtn" class="px-3 py-1.5 rounded border border-gray-300 text-black" aria-label="View or edit your profile">Profile</button>
-        <button id="addUserBtn" class="px-3 py-1.5 rounded bg-gray-800 text-white hidden" aria-label="Add a new user (admin only)">Add User</button>
-          <button id="logoutBtn" class="px-3 py-1.5 rounded bg-gray-400 text-white hover:bg-gray-500 hidden" aria-label="Log out of your account">Log Out</button>
+      <nav class="flex flex-wrap items-center gap-2" aria-label="Main navigation">
+        <button id="newProjectBtn" class="px-3 py-1.5 rounded bg-gold-400 hover:bg-gold-300 active:bg-gold-500 text-brand-700 font-semibold">New Project</button>
+        <button id="importProjectBtn" class="px-3 py-1.5 rounded border border-white/60 text-white hover:bg-brand-500 hidden">Import Project</button>
+        <button id="addUserBtn" class="px-3 py-1.5 rounded border border-white/60 text-white hover:bg-brand-500 hidden">Add User</button>
+        <button id="profileBtn" class="px-3 py-1.5 rounded border border-white/60 text-white hover:bg-brand-500">Profile</button>
+        <button id="logoutBtn" class="px-3 py-1.5 rounded border border-white/60 text-white hover:bg-brand-500 hidden">Log Out</button>
       </nav>
-    </header>
+    </div>
+  </header>
+  <div class="max-w-5xl mx-auto p-6 space-y-6">
 
     <!-- Projects list -->
    <main>
    <section id="projects" class="bg-gray-100 p-4 rounded shadow" aria-labelledby="projects-heading">
   <div class="flex items-center justify-between mb-3">
-    <h2 id="projects-heading" class="text-lg font-semibold text-red-600">Projects</h2>
+    <h2 id="projects-heading" class="text-lg font-semibold text-brand-600">Projects</h2>
     <div class="w-full max-w-sm">
       <label for="projectSearch" class="sr-only">Search projects</label>
       <input id="projectSearch"
@@ -67,16 +48,16 @@
     </div>
   </div>
 
-  <div class="overflow-x-auto border border-gray-200 rounded">
+  <div class="relative overflow-x-auto border border-gray-200 rounded">
     <table class="min-w-full text-sm" role="table" aria-label="Projects list">
       <caption class="sr-only">List of all projects with their metadata</caption>
       <thead class="bg-gray-200 text-left">
         <tr>
-          <th scope="col" class="p-2 w-[35%] text-red-600">Name</th>
-          <th scope="col" class="p-2 w-[12%] text-red-600">Created</th>
-          <th scope="col" class="p-2 w-[12%] text-red-600">Modified</th>
-          <th scope="col" class="p-2 text-red-600">Keywords</th>
-          <th scope="col" class="p-2 w-[12%] text-red-600">Owner</th>
+          <th scope="col" class="p-2 w-[35%] text-brand-600">Name</th>
+          <th scope="col" class="p-2 w-[12%] text-brand-600">Created</th>
+          <th scope="col" class="p-2 w-[12%] text-brand-600">Modified</th>
+          <th scope="col" class="p-2 text-brand-600">Keywords</th>
+          <th scope="col" class="p-2 w-[12%] text-brand-600">Owner</th>
           <th scope="col" class="p-2 w-[1%]"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
@@ -98,7 +79,7 @@
   <label for="projectName" class="sr-only">Project name</label>
   <input id="projectName"
          type="text"
-         class="border border-red-500 rounded px-3 py-2 w-full bg-white text-black"
+         class="border border-brand-500 rounded px-3 py-2 w-full bg-white text-black"
          placeholder="Project name"
          aria-label="Project name"/>
          <div id="projectMeta" class="text-sm text-gray-600" role="status" aria-live="polite"></div>
@@ -106,7 +87,7 @@
 
 <!-- Keywords row -->
 <div class="mb-4">
-  <label for="projectKeywords" class="block text-sm font-medium text-red-600 mb-1">Keywords (comma-separated)</label>
+  <label for="projectKeywords" class="block text-sm font-medium text-brand-600 mb-1">Keywords (comma-separated)</label>
   <input id="projectKeywords"
          type="text"
          class="w-full border border-gray-300 rounded px-3 py-2 bg-white text-black"
@@ -118,8 +99,8 @@
       <!-- STACKED PANELS -->
       <div class="space-y-4 mb-4">
        <!-- Add content -->
-<section class="bg-white p-4 rounded border border-gray-200 shadow" aria-labelledby="add-content-heading">
-  <h3 id="add-content-heading" class="font-semibold mb-3 text-red-600">Add content</h3>
+<section id="addContentCard" class="bg-white p-4 rounded border border-gray-200 shadow" aria-labelledby="add-content-heading">
+  <h3 id="add-content-heading" class="font-semibold mb-3 text-brand-600">Add content</h3>
 
   <!-- Unified add form -->
   <form id="addContentForm" class="space-y-4" aria-label="Add content to project">
@@ -128,7 +109,7 @@
       <div>
         <label for="kindSelect" class="block text-xs text-gray-500 mb-1">Type</label>
   <select name="kind" id="kindSelect"
-    class="w-full border border-red-500 rounded px-3 py-2 bg-white text-black"
+    class="w-full border border-brand-500 rounded px-3 py-2 bg-white text-black"
     aria-label="Select content type">
     <option value="url">URL</option>
     <option value="wikipedia">Wikipedia</option>
@@ -142,7 +123,7 @@
       <div class="md:col-span-3">
         <label for="titleInput" class="block text-xs text-gray-500 mb-1">Title / Caption</label>
         <input name="title" id="titleInput" type="text" placeholder="Title / Caption"
-               class="w-full border border-red-500 rounded px-3 py-2 bg-white text-black"
+               class="w-full border border-brand-500 rounded px-3 py-2 bg-white text-black"
                aria-label="Enter title or caption for this content"/>
       </div>
     </div>
@@ -152,7 +133,7 @@
       <div id="urlRow" class="md:col-span-3">
         <label for="urlInput" class="block text-xs text-gray-500 mb-1">URL</label>
         <input name="url" id="urlInput" type="url" placeholder="URL (https://...)" 
-               class="w-full border border-red-500 rounded px-3 py-2 bg-white text-black"
+               class="w-full border border-brand-500 rounded px-3 py-2 bg-white text-black"
                aria-label="Enter URL for web content"/>
       </div>
       <div id="fileRow">
@@ -165,7 +146,7 @@
       <div id="subtitleRow" class="md:col-span-4 hidden">
         <label for="subtitleInput" class="block text-xs text-gray-500 mb-1">Subtitle (optional)</label>
         <input name="subtitle" id="subtitleInput" type="text" placeholder="Subtitle for Title Page"
-               class="w-full border border-red-500 rounded px-3 py-2 bg-white text-black"
+               class="w-full border border-brand-500 rounded px-3 py-2 bg-white text-black"
                aria-label="Enter optional subtitle for title page"/>
       </div>
     </div>
@@ -173,7 +154,7 @@
     <!-- Row 3: Cache website checkbox (for URL type only) -->
     <div id="cacheRow" class="hidden">
       <label for="cacheContentCheckbox" class="flex items-center gap-2">
-        <input type="checkbox" name="cacheContent" id="cacheContentCheckbox" class="accent-red-600"
+        <input type="checkbox" name="cacheContent" id="cacheContentCheckbox" class="accent-brand-600"
                aria-describedby="cache-help"/>
         <span class="text-sm text-gray-700">Cache website content (store current version)</span>
       </label>
@@ -181,7 +162,7 @@
     </div>    <!-- Actions -->
     <div class="flex justify-end">
       <button type="submit"
-              class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 active:bg-red-800 text-white"
+              class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white"
               aria-label="Add content to project">
         Add
       </button>
@@ -192,27 +173,29 @@
 </div>
       <!-- Contents -->
       <div>
-        <h3 id="contents-heading" class="font-semibold mb-2 text-red-600">Contents (drag to reorder)</h3>
-        <table class="w-full text-sm border border-red-500" role="table" aria-labelledby="contents-heading">
+        <h3 id="contents-heading" class="font-semibold mb-2 text-brand-600">Contents <span id="dragHint">(drag to reorder)</span></h3>
+        <div class="relative overflow-x-auto">
+        <table class="w-full text-sm border border-brand-500" role="table" aria-labelledby="contents-heading">
           <caption class="sr-only">Project contents - drag rows to reorder</caption>
           <thead class="bg-gray-200">
             <tr>
-              <th scope="col" class="p-2 w-10 text-red-600">#</th>
-              <th scope="col" class="p-2 text-red-600">Title</th>
-              <th scope="col" class="p-2 text-red-600">Type</th>
-              <th scope="col" class="p-2 text-red-600">URL / File</th>
-              <th scope="col" class="p-2 w-20 text-red-600">Cached</th>
+              <th scope="col" class="p-2 w-10 text-brand-600">#</th>
+              <th scope="col" class="p-2 text-brand-600">Title</th>
+              <th scope="col" class="p-2 text-brand-600">Type</th>
+              <th scope="col" class="p-2 text-brand-600">URL / File</th>
+              <th scope="col" class="p-2 w-20 text-brand-600">Cached</th>
               <th scope="col" class="p-2 w-16"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody id="itemsTbody"></tbody>
         </table>
+        </div>
       </div>
 
       <!-- Bottom save button -->
       <div class="mt-6 flex justify-end">
         <button id="saveProjectBtn"
-                class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 active:bg-red-800 text-white"
+                class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white"
                 aria-label="Save project changes">
           Save Project
         </button>
@@ -220,30 +203,30 @@
 
       <!-- Export options -->
       <section class="bg-white p-4 rounded border border-gray-200 shadow mt-6" aria-labelledby="export-options-heading">
-        <h3 id="export-options-heading" class="font-semibold mb-3 text-red-600">Export options</h3>
+        <h3 id="export-options-heading" class="font-semibold mb-3 text-brand-600">Export options</h3>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label for="optToc" class="flex items-center gap-2">
-            <input id="optToc" type="checkbox" checked class="accent-red-600"
+            <input id="optToc" type="checkbox" checked class="accent-brand-600"
                    aria-label="Include table of contents in export"/>
             <span>Include Table of Contents</span>
           </label>
           <label for="optPageNumbers" class="flex items-center gap-2">
-            <input id="optPageNumbers" type="checkbox" checked class="accent-red-600"
+            <input id="optPageNumbers" type="checkbox" checked class="accent-brand-600"
                    aria-label="Show page numbers in PDF export"/>
             <span>Show page numbers (PDF)</span>
           </label>
         </div>
 
-        <div class="flex gap-2 mt-4" role="group" aria-label="Export actions">
+        <div class="flex flex-wrap gap-2 mt-4" role="group" aria-label="Export actions">
           <button id="btnExportPdf"
-                  class="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 active:bg-red-800 text-white"
+                  class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white"
                   aria-label="Export project as PDF document">
             Export PDF
           </button>
 
           <button id="btnExportEpub"
-                  class="px-3 py-1.5 rounded bg-red-700 hover:bg-red-800 active:bg-red-900 text-white"
+                  class="px-3 py-1.5 rounded bg-brand-700 hover:bg-brand-800 active:bg-brand-900 text-white"
                   aria-label="Export project as EPUB ebook">
             Export EPUB
           </button>
@@ -254,17 +237,24 @@
             Export Markdown
           </button>
           
+          <button id="btnExportBundle"
+                  class="hidden px-3 py-1.5 rounded border border-brand-600 text-brand-700 hover:bg-brand-50"
+                  aria-describedby="bundle-help">
+            Export Project (.zip)
+          </button>
+
           <button id="copyEditBtn"
-              class="px-3 py-1.5 rounded border border-red-600 text-red-700 hover:bg-red-50"
+              class="px-3 py-1.5 rounded border border-brand-600 text-brand-700 hover:bg-brand-50"
               aria-label="Create a copy of this project to edit">
         Copy and Edit
       </button>
         </div>
+        <p id="bundle-help" class="hidden mt-2 text-xs text-gray-600">Export Project saves the whole project, with its uploaded files and saved web pages, so it can be imported into another project or another MYOTextbook site.</p>
       </section>
 
       <!-- Comments Section: only show in project view -->
       <section id="commentsSection" class="hidden" aria-labelledby="comments-heading">
-        <h3 id="comments-heading" class="font-semibold mt-6 mb-3 text-red-600">Comments</h3>
+        <h3 id="comments-heading" class="font-semibold mt-6 mb-3 text-brand-600">Comments</h3>
         
         <!-- Comment form for logged-in users -->
         <div id="commentForm" class="bg-gray-50 p-4 rounded border mb-4">
@@ -277,7 +267,7 @@
                       aria-label="Enter your comment"></textarea>
             <div class="flex justify-end">
               <button type="submit" 
-                      class="px-4 py-2 rounded bg-red-600 hover:bg-red-700 text-white"
+                      class="px-4 py-2 rounded bg-brand-600 hover:bg-brand-700 text-white"
                       aria-label="Post your comment">
                 Post Comment
               </button>
@@ -297,7 +287,8 @@
       </section>
 
       <!-- Version History: only show in editor/project view -->
-      <h3 id="version-history-heading" class="font-semibold mt-6 mb-2 text-red-600">Version History</h3>
+      <h3 id="version-history-heading" class="font-semibold mt-6 mb-2 text-brand-600">Version History</h3>
+      <div class="relative overflow-x-auto">
       <table class="w-full text-sm border" role="table" aria-labelledby="version-history-heading">
         <caption class="sr-only">Project version history showing changes over time</caption>
         <thead class="bg-gray-200">
@@ -310,6 +301,7 @@
         </thead>
         <tbody id="versionLogTbody"></tbody>
       </table>
+      </div>
     </section>
    </main>
   </div>
@@ -317,6 +309,60 @@
   <script type="module" src="/app.js"></script>
 
 
+
+<!-- New Project / Copy and Edit Modal -->
+<div id="projectModal" class="fixed inset-0 hidden items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+  <div class="w-[min(92vw,480px)] rounded bg-white p-5">
+    <h2 id="projectModalTitle" class="text-lg font-semibold mb-3 text-brand-600">New Project</h2>
+    <form id="projectForm" class="space-y-3">
+      <div id="newProjectNameRow">
+        <label for="newProjectName" class="block text-sm font-medium mb-1">Project name</label>
+        <input id="newProjectName" name="name" type="text" required maxlength="200" class="w-full border rounded px-3 py-2" autocomplete="off"/>
+      </div>
+      <p id="copyProjectNote" class="hidden text-sm text-gray-700"></p>
+      <label for="projectAck" class="flex items-start gap-2 rounded border border-brand-200 bg-brand-50 p-3 text-sm">
+        <input id="projectAck" name="copyrightAck" type="checkbox" required class="mt-0.5 accent-brand-600"/>
+        <span>I confirm that I am not using MYOTextbook to break my institution’s copyright rules, and that I am responsible for having the right to use the materials I add.</span>
+      </label>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal class="px-3 py-1.5 rounded border">Cancel</button>
+        <button type="submit" id="projectSubmit" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white">Create Project</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Admin: Import Project Modal -->
+<div id="importModal" class="fixed inset-0 hidden items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+  <div class="w-[min(92vw,480px)] rounded bg-white p-5">
+    <h2 id="importModalTitle" class="text-lg font-semibold mb-3 text-brand-600">Import Project</h2>
+    <form id="importForm" class="space-y-3">
+      <div>
+        <label for="importFile" class="block text-sm font-medium mb-1">Project file</label>
+        <input id="importFile" name="file" type="file" accept=".zip,application/zip" required class="w-full border rounded px-3 py-2" aria-describedby="importFileHelp"/>
+        <p id="importFileHelp" class="mt-1 text-xs text-gray-600">A .zip file made with Export Project.</p>
+      </div>
+      <div>
+        <label for="importTarget" class="block text-sm font-medium mb-1">Import into</label>
+        <select id="importTarget" name="projectId" class="w-full border rounded px-3 py-2 bg-white" aria-describedby="importTargetHelp"></select>
+        <p id="importTargetHelp" class="mt-1 text-xs text-gray-600">Choosing an existing project adds the items after the ones it already has.</p>
+      </div>
+      <div id="importNameRow">
+        <label for="importName" class="block text-sm font-medium mb-1">New project name (optional)</label>
+        <input id="importName" name="name" type="text" maxlength="200" class="w-full border rounded px-3 py-2" placeholder="Leave blank to keep the original name" autocomplete="off"/>
+      </div>
+      <label for="importAck" class="flex items-start gap-2 rounded border border-brand-200 bg-brand-50 p-3 text-sm">
+        <input id="importAck" name="copyrightAck" type="checkbox" required class="mt-0.5 accent-brand-600"/>
+        <span>I confirm that I am not using MYOTextbook to break my institution’s copyright rules, and that I am responsible for having the right to use the materials I add.</span>
+      </label>
+      <p id="importError" class="hidden rounded border border-red-200 bg-red-50 p-2 text-sm text-red-700" role="alert"></p>
+      <div class="flex justify-end gap-2">
+        <button type="button" data-close-modal class="px-3 py-1.5 rounded border">Cancel</button>
+        <button type="submit" id="importSubmit" class="px-3 py-1.5 rounded bg-brand-600 hover:bg-brand-700 text-white">Import</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <!-- Profile Modal -->
 <div id="profileModal" class="fixed inset-0 hidden items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
@@ -330,18 +376,24 @@
       <label for="profile_affiliation" class="sr-only">Affiliation</label>
       <input name="affiliation" id="profile_affiliation" type="text" class="w-full border rounded px-3 py-2" placeholder="Affiliation" aria-label="Affiliation or organization"/>
       <label for="profile_email" class="sr-only">Email</label>
-      <input name="email" id="profile_email" type="email" class="w-full border rounded px-3 py-2" placeholder="Email" aria-label="Email address"/>
-      <label for="profile_password" class="sr-only">New Password (Optional)</label>
-      <input name="password" id="profile_password" type="password" class="w-full border rounded px-3 py-2" placeholder="(Optional) New Password" aria-label="New password (optional)"/>
+      <input name="email" id="profile_email" type="email" class="w-full border rounded px-3 py-2 bg-gray-100" placeholder="Email" aria-label="Email address (contact an admin to change)" readonly/>
+      <fieldset class="pt-2 space-y-2">
+        <legend class="text-sm font-medium text-gray-700">Change password (optional)</legend>
+        <label for="profile_current_password" class="sr-only">Current Password</label>
+        <input name="current_password" id="profile_current_password" type="password" class="w-full border rounded px-3 py-2" placeholder="Current password" aria-label="Current password" autocomplete="current-password"/>
+        <label for="profile_new_password" class="sr-only">New Password</label>
+        <input name="new_password" id="profile_new_password" type="password" minlength="12" maxlength="256" class="w-full border rounded px-3 py-2" placeholder="New password (at least 12 characters)" aria-label="New password, at least 12 characters" aria-describedby="profile_password_hint" autocomplete="new-password"/>
+        <p id="profile_password_hint" class="text-xs text-gray-600">Use at least 12 characters. A short phrase of unrelated words works well.</p>
+      </fieldset>
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" id="profileClose" class="px-3 py-1.5 rounded border" aria-label="Close profile dialog">Close</button>
-        <button type="submit" class="px-3 py-1.5 rounded bg-red-600 text-white" aria-label="Save profile changes">Save</button>
+        <button type="submit" class="px-3 py-1.5 rounded bg-brand-600 text-white" aria-label="Save profile changes">Save</button>
       </div>
     </form>
     
     <!-- Admin: Pending Access Requests -->
     <div id="accessRequestsSection" class="mt-6 pt-6 border-t hidden">
-      <h3 id="accessRequestsHeading" class="text-lg font-semibold mb-3 text-red-600">Pending Access Requests</h3>
+      <h3 id="accessRequestsHeading" class="text-lg font-semibold mb-3 text-brand-600">Pending Access Requests</h3>
       <div id="accessRequestsList" class="space-y-3" role="list" aria-labelledby="accessRequestsHeading">
         <!-- Populated by JS -->
       </div>
@@ -361,13 +413,36 @@
       <input name="password" id="login_password" type="password" class="w-full border rounded px-3 py-2" placeholder="Password" aria-label="Password" autocomplete="current-password"/>
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" id="loginClose" class="px-3 py-1.5 rounded border" aria-label="Close login dialog">Close</button>
-        <button type="submit" class="px-3 py-1.5 rounded bg-red-600 text-white" aria-label="Submit login credentials">Login</button>
+        <button type="submit" class="px-3 py-1.5 rounded bg-brand-600 text-white" aria-label="Submit login credentials">Login</button>
       </div>
     </form>
+    <div class="mt-2 text-right">
+      <button type="button" id="forgotPasswordBtn" class="text-sm text-brand-600 hover:text-brand-700 underline" aria-label="Email me a password reset link">Forgot password?</button>
+    </div>
     <div class="mt-4 pt-4 border-t text-center">
       <p class="text-sm text-gray-600 mb-2">Don't have an account?</p>
-      <button type="button" id="requestAccessBtn" class="text-red-600 hover:text-red-700 font-medium" aria-label="Request access to create an account">Request Access</button>
+      <button type="button" id="requestAccessBtn" class="text-brand-600 hover:text-brand-700 font-medium" aria-label="Request access to create an account">Request Access</button>
     </div>
+  </div>
+</div>
+
+<!-- Reset / Set Password Modal (opened from emailed #reset=<token> links) -->
+<div id="resetPasswordModal" class="fixed inset-0 hidden items-center justify-center bg-black/40" role="dialog" aria-modal="true" aria-labelledby="resetPasswordModalTitle">
+  <div class="w-[min(92vw,420px)] rounded bg-white p-5">
+    <h2 id="resetPasswordModalTitle" class="text-lg font-semibold mb-1">Choose a new password</h2>
+    <p id="resetPasswordFor" class="text-sm text-gray-600 mb-3"></p>
+    <form id="resetPasswordForm" class="space-y-2" aria-label="Choose a new password">
+      <input name="username" type="text" class="hidden" autocomplete="username" aria-hidden="true" tabindex="-1"/>
+      <label for="reset_password" class="sr-only">New Password</label>
+      <input name="password" id="reset_password" type="password" required minlength="12" maxlength="256" class="w-full border rounded px-3 py-2" placeholder="New password (at least 12 characters)" aria-label="New password, at least 12 characters" autocomplete="new-password"/>
+      <label for="reset_password_confirm" class="sr-only">Confirm New Password</label>
+      <input name="confirm" id="reset_password_confirm" type="password" required minlength="12" maxlength="256" class="w-full border rounded px-3 py-2" placeholder="Confirm new password" aria-label="Confirm new password" autocomplete="new-password"/>
+      <p class="text-xs text-gray-600">Use at least 12 characters. A short phrase of unrelated words works well.</p>
+      <div class="flex justify-end gap-2 mt-2">
+        <button type="button" id="resetPasswordClose" class="px-3 py-1.5 rounded border" aria-label="Close password dialog">Close</button>
+        <button type="submit" class="px-3 py-1.5 rounded bg-brand-600 text-white" aria-label="Save new password">Save Password</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -397,7 +472,7 @@
       </div>
       <div class="flex justify-end gap-2 mt-4">
         <button type="button" id="requestAccessClose" class="px-3 py-1.5 rounded border" aria-label="Cancel request">Cancel</button>
-        <button type="submit" class="px-3 py-1.5 rounded bg-red-600 text-white" aria-label="Submit access request">Submit Request</button>
+        <button type="submit" class="px-3 py-1.5 rounded bg-brand-600 text-white" aria-label="Submit access request">Submit Request</button>
       </div>
     </form>
   </div>
@@ -410,8 +485,8 @@
     
     <!-- Tab Buttons -->
     <div class="flex gap-2 mb-4 border-b" role="tablist" aria-label="Add user methods">
-      <button type="button" id="singleUserTab" role="tab" aria-selected="true" aria-controls="addUserForm" class="px-4 py-2 border-b-2 border-red-600 font-semibold text-red-600">Single User</button>
-      <button type="button" id="bulkUploadTab" role="tab" aria-selected="false" aria-controls="bulkUploadForm" class="px-4 py-2 text-gray-600 hover:text-red-600">Bulk CSV Upload</button>
+      <button type="button" id="singleUserTab" role="tab" aria-selected="true" aria-controls="addUserForm" class="px-4 py-2 border-b-2 border-brand-600 font-semibold text-brand-600">Single User</button>
+      <button type="button" id="bulkUploadTab" role="tab" aria-selected="false" aria-controls="bulkUploadForm" class="px-4 py-2 text-gray-600 hover:text-brand-600">Bulk CSV Upload</button>
     </div>
     
     <!-- Single User Form -->
@@ -419,7 +494,7 @@
       <label for="adduser_username" class="sr-only">Username</label>
       <input name="username" id="adduser_username" type="text" class="w-full border rounded px-3 py-2" placeholder="Username" aria-label="Username"/>
       <label for="adduser_password" class="sr-only">Password</label>
-      <input name="password" id="adduser_password" type="password" class="w-full border rounded px-3 py-2" placeholder="Password" aria-label="Password"/>
+      <input name="password" id="adduser_password" type="password" minlength="12" maxlength="256" class="w-full border rounded px-3 py-2" placeholder="Password (leave blank to email a set-password link)" aria-label="Password, at least 12 characters. Leave blank to email the user a set-password link" autocomplete="new-password"/>
       <label for="adduser_first_name" class="sr-only">First Name</label>
       <input name="first_name" id="adduser_first_name" type="text" class="w-full border rounded px-3 py-2" placeholder="First Name" aria-label="First name"/>
       <label for="adduser_last_name" class="sr-only">Last Name</label>
@@ -431,7 +506,7 @@
       <label for="adduser_is_admin" class="inline-flex items-center gap-2"><input type="checkbox" id="adduser_is_admin" name="is_admin" aria-label="Grant admin privileges"/> Admin</label>
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" id="addUserClose" class="px-3 py-1.5 rounded border" aria-label="Close add user dialog">Close</button>
-        <button type="submit" class="px-3 py-1.5 rounded bg-red-600 text-white" aria-label="Create new user">Create</button>
+        <button type="submit" class="px-3 py-1.5 rounded bg-brand-600 text-white" aria-label="Create new user">Create</button>
       </div>
     </form>
     
@@ -441,7 +516,8 @@
         <p class="font-semibold mb-2">CSV Format:</p>
         <p class="text-gray-700 mb-2">Upload a CSV file with the following columns (header row required):</p>
         <code class="block bg-white border rounded px-2 py-1 text-xs">username,password,first_name,last_name,affiliation,email,is_admin</code>
-        <p class="text-gray-600 mt-2 text-xs">Example: <code>jsmith,pass123,John,Smith,Harvard,jsmith@harvard.edu,0</code></p>
+        <p class="text-gray-600 mt-2 text-xs">Example: <code>jsmith,,John,Smith,Harvard,jsmith@harvard.edu,0</code></p>
+        <p class="text-gray-600 text-xs">Leave password blank (recommended) to email each user a link to choose their own. Passwords that are given must be at least 12 characters.</p>
         <p class="text-gray-600 text-xs">Note: is_admin should be 0 (false) or 1 (true)</p>
       </div>
       
@@ -452,7 +528,7 @@
       
       <div class="flex justify-end gap-2 mt-2">
         <button type="button" id="bulkUploadClose" class="px-3 py-1.5 rounded border" aria-label="Close bulk upload dialog">Close</button>
-        <button type="submit" class="px-3 py-1.5 rounded bg-red-600 text-white" aria-label="Upload CSV file">Upload CSV</button>
+        <button type="submit" class="px-3 py-1.5 rounded bg-brand-600 text-white" aria-label="Upload CSV file">Upload CSV</button>
       </div>
     </form>
   </div>
@@ -462,24 +538,26 @@
 <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
   <div class="w-[min(92vw,520px)] rounded-xl bg-white p-5 shadow-xl">
     <div class="flex items-center justify-between">
-      <h2 id="exportModalTitle" class="text-lg font-semibold text-red-600">Export in progress</h2>
-      <button id="export-close" class="text-red-400 hover:text-red-600" aria-label="Close export progress dialog">&times;</button>
+      <h2 id="exportModalTitle" class="text-lg font-semibold text-brand-600">Export in progress</h2>
+      <button id="export-close" class="text-brand-400 hover:text-brand-600" aria-label="Close export progress dialog">&times;</button>
     </div>
 
     <p id="export-message" class="mt-2 text-sm text-gray-700" role="status" aria-live="polite">Starting…</p>
 
-    <div class="mt-4 h-2 w-full rounded bg-red-100" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-labelledby="export-percent">
-      <div id="export-bar" class="h-2 w-0 rounded bg-red-600 transition-all"></div>
+    <div class="mt-4 h-2 w-full rounded bg-brand-100" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-labelledby="export-percent">
+      <div id="export-bar" class="h-2 w-0 rounded bg-brand-600 transition-all"></div>
     </div>
 
     <div class="mt-3 text-right">
-      <span id="export-percent" class="text-sm text-red-600" aria-live="polite">0%</span>
+      <span id="export-percent" class="text-sm text-brand-600" aria-live="polite">0%</span>
     </div>
 
     <div id="export-error" class="mt-3 hidden rounded-md border border-red-200 bg-red-50 p-2 text-sm text-red-700" role="alert"></div>
 
+    <div id="export-notes" class="mt-3 hidden max-h-48 overflow-y-auto rounded-md border border-gold-500 bg-gold-400/10 p-2 text-sm text-gray-800" role="status"></div>
+
     <div id="export-actions" class="mt-4 hidden text-right">
-      <a id="export-download" class="inline-block rounded bg-red-600 px-4 py-2 text-white hover:bg-red-700" href="#" download aria-label="Download exported file">Download</a>
+      <a id="export-download" class="inline-block rounded bg-brand-600 px-4 py-2 text-white hover:bg-brand-700" href="#" download aria-label="Download exported file">Download</a>
     </div>
   </div>
 </div>
@@ -487,9 +565,9 @@
 <script src="/progress.js"></script>
 
   <!-- Legal/Disclaimer text: only show on main page -->
-  <footer id="legalDisclaimer" class="mt-8 text-xs text-gray-600" role="contentinfo">
+  <footer id="legalDisclaimer" class="max-w-5xl mx-auto px-6 pb-8 text-xs text-gray-600">
     This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.<br><br>
-    This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.<br><br>
+    This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the <a class="underline text-brand-600" href="/LICENSE">GNU General Public License</a> for more details.<br><br>
     This program enables the collection and exporting of materials, by using this program, all users take sole responsibility for their use and respect of copyrights of all assembled materials.
   </footer>
   </body>

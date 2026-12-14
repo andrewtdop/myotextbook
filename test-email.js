@@ -1,12 +1,9 @@
-import FormData from "form-data";
 import Mailgun from "mailgun.js";
-import dotenv from "dotenv";
-
-// Load .env file
-dotenv.config();
+// Load .env file (Node built-in)
+try { process.loadEnvFile(); } catch (err) { if (err.code !== "ENOENT") throw err; }
 
 async function sendSimpleMessage() {
-  const mailgun = new Mailgun(FormData);
+  const mailgun = new Mailgun(FormData); // Node's built-in FormData
   const mg = mailgun.client({
     username: "api",
     key: process.env.MAILGUN_API_KEY || "API_KEY",

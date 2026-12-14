@@ -3,9 +3,10 @@ async function fetchJSON(url, opts) {
   const res = await fetch(url, opts);
   const text = await res.text();
   if (!res.ok) {
-    let msg = text;
-    try { const j = JSON.parse(text); msg = j.error || j.detail || text; } catch {}
-    throw new Error(`${res.status} ${res.statusText}: ${msg}`);
+    // The server explains its refusals in plain words; anything else (a proxy page, say) gets the status
+    let msg;
+    try { const j = JSON.parse(text); msg = j.error || j.detail; } catch {}
+    throw new Error(msg || `The server could not complete the request (${res.status} ${res.statusText}).`);
   }
   try { return JSON.parse(text); } catch { return {}; }
 }
@@ -17,6 +18,49 @@ const el = (t, props={}, ...kids) => {
   return n;
 };
 function badge(txt){ return el("span",{className:"badge",textContent:txt}); }
+// Escape untrusted text before interpolating it into an innerHTML template
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+// Dialogs: focus moves in on open and back on close; Escape, Cancel, and Tab behave as expected
+const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]):not([tabindex='-1']), select, textarea";
+let modalOpener = null;
+function showModal(id) {
+  const m = $(id);
+  if (!m) return;
+  modalOpener = document.activeElement;
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+  $$(FOCUSABLE, m).find(n => n.offsetParent !== null)?.focus();
+}
+function hideModal(id) {
+  const m = typeof id === "string" ? $(id) : id;
+  if (!m || m.classList.contains("hidden")) return;
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+  modalOpener?.focus?.();
+  modalOpener = null;
+}
+document.addEventListener("keydown", e => {
+  const m = $$("[role='dialog']").find(d => !d.classList.contains("hidden"));
+  if (!m) return;
+  if (e.key === "Escape" && m.id !== "export-modal") return hideModal(m);
+  if (e.key !== "Tab") return;
+  const nodes = $$(FOCUSABLE, m).filter(n => n.offsetParent !== null);
+  const edge = e.shiftKey ? nodes[0] : nodes.at(-1);
+  if (document.activeElement === edge || !m.contains(document.activeElement)) {
+    e.preventDefault();
+    (e.shiftKey ? nodes.at(-1) : nodes[0])?.focus();
+  }
+});
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-close-modal]");
+  if (btn) hideModal(btn.closest("[role='dialog']"));
+});
+// Server-side notices about fetching (robots.txt, noarchive, bot protection)
+function alertFetchWarnings(warnings) {
+  if (warnings?.length) alert(`Note about this site:\n\n• ${warnings.join("\n• ")}`);
+}
 
 function getExportOptions() {
   return {
@@ -45,7 +89,7 @@ function updateProjectPermissionUI() {
   const isLoggedIn = !!currentUser;
   const isViewingOtherUsersProject = !!currentProject && isLoggedIn && !canEdit;
 
-  addContentForm?.classList.toggle("hidden", !canEdit);
+  for (const id of ["#addContentCard", "#dragHint"]) $(id)?.classList.toggle("hidden", !canEdit);
   saveProjectBtn?.classList.toggle("hidden", !canEdit);
 
   const copyBtn = $("#copyEditBtn");
@@ -54,10 +98,12 @@ function updateProjectPermissionUI() {
   if (projectName) {
     projectName.readOnly = !canEdit;
     projectName.classList.toggle("bg-gray-100", !canEdit);
+    projectName.classList.toggle("bg-white", canEdit);
   }
   if (projectKeywords) {
     projectKeywords.readOnly = !canEdit;
     projectKeywords.classList.toggle("bg-gray-100", !canEdit);
+    projectKeywords.classList.toggle("bg-white", canEdit);
   }
 }
 
@@ -67,6 +113,8 @@ async function refreshMe() {
   // Toggle admin button
   const addUserBtn = $("#addUserBtn");
   if (addUserBtn) addUserBtn.classList.toggle("hidden", !(currentUser?.is_admin));
+  
+  for (const id of ["#importProjectBtn", "#btnExportBundle", "#bundle-help"]) $(id)?.classList.toggle("hidden", !currentUser?.is_admin);
   
   // Toggle logout button
   const logoutBtn = $("#logoutBtn");
@@ -87,14 +135,10 @@ function updateUIForAuthStatus() {
   
   // Hide/show elements based on auth status
   const newProjectBtn = $("#newProjectBtn");
-  const saveProjectBtn = $("#saveProjectBtn");
-  const addContentForm = $("#addContentForm");
   const commentForm = $("#commentForm");
   
   // For anonymous users, hide creation/editing features
   if (newProjectBtn) newProjectBtn.style.display = isLoggedIn ? 'block' : 'none';
-  if (saveProjectBtn) saveProjectBtn.style.display = isLoggedIn ? 'block' : 'none';
-  if (addContentForm) addContentForm.style.display = isLoggedIn ? 'block' : 'none';
   if (commentForm) commentForm.style.display = isLoggedIn ? 'block' : 'none';
   
   // Note: Copy & Edit button visibility is handled separately in openProject()
@@ -174,6 +218,22 @@ const itemsTbody      = $("#itemsTbody");
 window.addEventListener("error", e => console.error("Uncaught:", e.error || e.message));
 window.addEventListener("unhandledrejection", e => console.error("Unhandled:", e.reason));
 
+// Emailed password links look like /#reset=<token>; the fragment never reaches the server logs
+async function openResetFromLink() {
+  const m = /^#reset=([\w-]+)$/.exec(location.hash);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search); // drop the token from the address bar
+  try {
+    const info = await fetchJSON("/api/auth/reset-password/check", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ token: m[1] }) });
+    const f = $("#resetPasswordForm");
+    f.dataset.token = m[1];
+    f.username.value = info.username;
+    $("#resetPasswordModalTitle").textContent = info.purpose === "welcome" ? "Welcome! Choose your password" : "Choose a new password";
+    $("#resetPasswordFor").textContent = `Account: ${info.username}`;
+    showModal("#resetPasswordModal");
+  } catch (err) { alert(err.message); }
+}
+
 // ===================== boot =====================
 window.addEventListener("DOMContentLoaded", () => {
   init().catch(e => { console.error(e); alert("Init failed: " + e.message); });
@@ -192,6 +252,7 @@ async function init() {
   await refreshProjectList();
   bindGlobalUI();
   bindKindUI(); // make sure URL row is correct on load
+  await openResetFromLink();
   // Always refresh dashboard after login/logout
   window.addEventListener("login", async () => {
     await refreshMe();
@@ -237,22 +298,22 @@ async function loadAccessRequests() {
     noRequests?.classList.add("hidden");
     
     list.innerHTML = requests.map(req => `
-      <div class="border rounded p-3 bg-gray-50" data-request-id="${req.id}">
+      <div class="border rounded p-3 bg-gray-50" data-request-id="${escapeHtml(req.id)}">
         <div class="flex items-start justify-between mb-2">
           <div>
-            <div class="font-semibold">${req.first_name} ${req.last_name}</div>
-            <div class="text-sm text-gray-600">${req.email}</div>
-            ${req.affiliation ? `<div class="text-sm text-gray-600">${req.affiliation}</div>` : ''}
+            <div class="font-semibold">${escapeHtml(req.first_name)} ${escapeHtml(req.last_name)}</div>
+            <div class="text-sm text-gray-600">${escapeHtml(req.email)}</div>
+            ${req.affiliation ? `<div class="text-sm text-gray-600">${escapeHtml(req.affiliation)}</div>` : ''}
           </div>
           <div class="text-xs text-gray-500">
             ${new Date(req.created_at).toLocaleDateString()}
           </div>
         </div>
         <div class="flex gap-2 justify-end">
-          <button class="decline-request px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-100 text-sm" data-id="${req.id}">
+          <button class="decline-request px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-100 text-sm" data-id="${escapeHtml(req.id)}">
             Decline
           </button>
-          <button class="approve-request px-3 py-1.5 rounded bg-green-600 hover:bg-green-700 text-white text-sm" data-id="${req.id}">
+          <button class="approve-request px-3 py-1.5 rounded bg-green-600 hover:bg-green-700 text-white text-sm" data-id="${escapeHtml(req.id)}">
             Approve
           </button>
         </div>
@@ -330,7 +391,7 @@ function renderProjectList(rows, query) {
     tr.append(
       el("td", { className: "p-2 align-top" },
         el("button", {
-          className: "text-left w-full font-semibold text-red-600 hover:underline",
+          className: "text-left w-full font-semibold text-brand-600 hover:underline",
           onclick: () => openProject(p.id)
         }, p.name || "(Untitled)")
       ),
@@ -342,7 +403,7 @@ function renderProjectList(rows, query) {
         const td = el("td", { className: "p-2 align-top flex gap-1" });
         td.append(
           el("button", {
-            className: "px-2 py-1 rounded bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs",
+            className: "px-2 py-1 rounded bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white text-xs",
             onclick: () => openProject(p.id)
           }, "Open")
         );
@@ -455,38 +516,98 @@ function bindGlobalUI(){
       alert("Please log in to create projects");
       return;
     }
-    const name = prompt("Name your project:", "Untitled Project");
-    if (name == null) return;
-    const p = await fetchJSON("/api/projects", {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({ name, options:{ showPageNumbers:true, includeToc:true, keywords: [] } })
-    });
-    await refreshProjectList();
-    await openProject(p.id);
+    openProjectModal("new");
   });
 
   // Copy & Edit
-  $("#copyEditBtn")?.addEventListener("click", async ()=>{
+  $("#copyEditBtn")?.addEventListener("click", async () => {
     if (!currentProject) return;
     await refreshMe();
     if (!currentUser) {
       alert("Please login first (Profile → Login).");
       return;
     }
+    openProjectModal("copy");
+  });
+
+  $("#projectForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const copying = f.dataset.mode === "copy";
+    const body = { copyrightAck: f.copyrightAck.checked };
+    if (!copying) Object.assign(body, { name: f.elements.name.value.trim(), options: { showPageNumbers: true, includeToc: true, keywords: [] } });
+    $("#projectSubmit").disabled = true;
     try {
-      const j = await fetchJSON(`/api/projects/${currentProject.id}/copy`, { method:"POST" });
-      await openProject(j.id);
-      alert("Copy created. You can now edit your version.");
-    } catch (err) { alert("Copy failed: " + err.message); }
+      const p = await fetchJSON(copying ? `/api/projects/${currentProject.id}/copy` : "/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      hideModal("#projectModal");
+      await refreshProjectList();
+      await openProject(p.id);
+    } catch (err) {
+      alert(`${copying ? "Copy" : "Create"} failed: ${err.message}`);
+    } finally {
+      $("#projectSubmit").disabled = false;
+    }
+  });
+
+  // Admin: import a project file
+  $("#importProjectBtn")?.addEventListener("click", () => {
+    const form = $("#importForm");
+    form.reset();
+    $("#importError").classList.add("hidden");
+    $("#importTarget").replaceChildren(
+      el("option", { value: "" }, "A new project"),
+      ..._allProjects.map(p => el("option", { value: p.id }, `${p.name || "(Untitled)"} (${p.author_username || "no owner"})`))
+    );
+    $("#importNameRow").classList.remove("hidden");
+    showModal("#importModal");
+  });
+  $("#importTarget")?.addEventListener("change", e => $("#importNameRow").classList.toggle("hidden", !!e.target.value));
+  $("#importForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submit = $("#importSubmit"), error = $("#importError");
+    const fd = new FormData(e.target);
+    fd.set("copyrightAck", String(e.target.copyrightAck.checked));
+    submit.disabled = true;
+    submit.textContent = "Importing…";
+    error.classList.add("hidden");
+    try {
+      const r = await fetchJSON("/api/projects/import", { method: "POST", body: fd });
+      hideModal("#importModal");
+      await refreshProjectList();
+      await openProject(r.id);
+    } catch (err) {
+      error.textContent = err.message;
+      error.classList.remove("hidden");
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Import";
+    }
+  });
+
+  // Admin: export the project itself
+  $("#btnExportBundle")?.addEventListener("click", async (e) => {
+    if (!currentProject) return;
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const missing = await downloadFrom(`/api/projects/${currentProject.id}/bundle`);
+      if (missing.length) alert(`These items were left out because their uploaded files are missing from the server:\n\n• ${missing.join("\n• ")}`);
+    } catch (err) {
+      alert("Export failed: " + err.message);
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   // Profile button -> if not logged in, show login; else show profile
   $("#profileBtn")?.addEventListener("click", async ()=>{
     await refreshMe();
     if (!currentUser) {
-      $("#loginModal")?.classList.remove("hidden");
-      $("#loginModal")?.classList.add("flex");
+      showModal("#loginModal");
       return;
     }
     // populate profile form
@@ -497,7 +618,8 @@ function bindGlobalUI(){
       f.last_name.value  = prof.last_name||"";
       f.affiliation.value= prof.affiliation||"";
       f.email.value      = prof.email||"";
-      f.password.value   = "";
+      f.current_password.value = "";
+      f.new_password.value     = "";
     }
     
     // If admin, load pending access requests
@@ -505,18 +627,40 @@ function bindGlobalUI(){
       await loadAccessRequests();
     }
     
-    $("#profileModal")?.classList.remove("hidden");
-    $("#profileModal")?.classList.add("flex");
+    showModal("#profileModal");
   });
 
   $("#profileClose")?.addEventListener("click", ()=>{
-    $("#profileModal")?.classList.add("hidden");
-    $("#profileModal")?.classList.remove("flex");
+    hideModal("#profileModal");
   });
 
   $("#loginClose")?.addEventListener("click", ()=>{
-    $("#loginModal")?.classList.add("hidden");
-    $("#loginModal")?.classList.remove("flex");
+    hideModal("#loginModal");
+  });
+
+  $("#forgotPasswordBtn")?.addEventListener("click", async ()=>{
+    const typed = $("#login_username")?.value.trim();
+    const email = typed || prompt("Enter your username or email address:")?.trim();
+    if (!email) return;
+    try {
+      const r = await fetchJSON("/api/auth/forgot-password", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ email }) });
+      alert(r.message);
+    } catch (err) { alert(err.message); }
+  });
+
+  $("#resetPasswordClose")?.addEventListener("click", ()=> hideModal("#resetPasswordModal"));
+
+  $("#resetPasswordForm")?.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const f = e.target;
+    if (f.password.value !== f.confirm.value) return alert("The two passwords don't match.");
+    try {
+      await fetchJSON("/api/auth/reset-password", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ token: f.dataset.token, password: f.password.value }) });
+      f.reset();
+      hideModal("#resetPasswordModal");
+      alert("Password saved. Please log in with your new password.");
+      showModal("#loginModal");
+    } catch (err) { alert(err.message); }
   });
 
   $("#loginForm")?.addEventListener("submit", async (e)=>{
@@ -525,7 +669,7 @@ function bindGlobalUI(){
     const body = Object.fromEntries(fd.entries());
         try {
           await fetchJSON("/api/auth/login", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
-          $("#loginModal")?.classList.add("hidden"); $("#loginModal")?.classList.remove("flex");
+          hideModal("#loginModal");
           await refreshMe();
           await refreshProjectList();
           alert("Logged in.");
@@ -535,26 +679,25 @@ function bindGlobalUI(){
   $("#profileForm")?.addEventListener("submit", async (e)=>{
     e.preventDefault();
     const fd = new FormData(e.target);
-    const body = Object.fromEntries(fd.entries());
+    const { email, ...body } = Object.fromEntries(fd.entries()); // email is read-only
+    if (!body.new_password) { delete body.new_password; delete body.current_password; }
+    else if (!body.current_password) return alert("Enter your current password to set a new one.");
     try {
-      await fetchJSON("/api/profile", { method:"PUT", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
-      $("#profileModal")?.classList.add("hidden"); $("#profileModal")?.classList.remove("flex");
+      const r = await fetchJSON("/api/profile", { method:"PUT", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+      hideModal("#profileModal");
       await refreshMe();
-      alert("Profile saved.");
+      alert(r.passwordChanged ? "Profile saved and password changed. Other devices have been signed out." : "Profile saved.");
     } catch (err) { alert(err.message); }
   });
 
   // Request Access modal handlers
   $("#requestAccessBtn")?.addEventListener("click", ()=>{
-    $("#loginModal")?.classList.add("hidden");
-    $("#loginModal")?.classList.remove("flex");
-    $("#requestAccessModal")?.classList.remove("hidden");
-    $("#requestAccessModal")?.classList.add("flex");
+    hideModal("#loginModal");
+    showModal("#requestAccessModal");
   });
 
   $("#requestAccessClose")?.addEventListener("click", ()=>{
-    $("#requestAccessModal")?.classList.add("hidden");
-    $("#requestAccessModal")?.classList.remove("flex");
+    hideModal("#requestAccessModal");
   });
 
   $("#requestAccessForm")?.addEventListener("submit", async (e)=>{
@@ -562,15 +705,14 @@ function bindGlobalUI(){
     const fd = new FormData(e.target);
     const body = Object.fromEntries(fd.entries());
     try {
-      await fetchJSON("/api/access-request", { 
+      const result = await fetchJSON("/api/access-request", { 
         method:"POST", 
         headers:{ "Content-Type":"application/json" }, 
         body: JSON.stringify(body) 
       });
-      $("#requestAccessModal")?.classList.add("hidden");
-      $("#requestAccessModal")?.classList.remove("flex");
+      hideModal("#requestAccessModal");
       $("#requestAccessForm").reset();
-      alert("Access request submitted! You'll receive an email if your request is approved.");
+      alert(result.message || "Access request submitted! You'll receive an email if your request is approved.");
     } catch (err) { 
       alert("Error: " + err.message); 
     }
@@ -578,27 +720,24 @@ function bindGlobalUI(){
 
   // Admin: Add User
   $("#addUserBtn")?.addEventListener("click", ()=>{
-    $("#addUserModal")?.classList.remove("hidden");
-    $("#addUserModal")?.classList.add("flex");
+    showModal("#addUserModal");
     // Reset to single user tab
     showSingleUserTab();
   });
   $("#addUserClose")?.addEventListener("click", ()=>{
-    $("#addUserModal")?.classList.add("hidden");
-    $("#addUserModal")?.classList.remove("flex");
+    hideModal("#addUserModal");
   });
   $("#bulkUploadClose")?.addEventListener("click", ()=>{
-    $("#addUserModal")?.classList.add("hidden");
-    $("#addUserModal")?.classList.remove("flex");
+    hideModal("#addUserModal");
   });
   
   // Tab switching for Add User modal
   function showSingleUserTab() {
     $("#addUserForm")?.classList.remove("hidden");
     $("#bulkUploadForm")?.classList.add("hidden");
-    $("#singleUserTab")?.classList.add("border-red-600", "text-red-600", "font-semibold");
+    $("#singleUserTab")?.classList.add("border-brand-600", "text-brand-600", "font-semibold");
     $("#singleUserTab")?.classList.remove("text-gray-600");
-    $("#bulkUploadTab")?.classList.remove("border-red-600", "text-red-600", "font-semibold");
+    $("#bulkUploadTab")?.classList.remove("border-brand-600", "text-brand-600", "font-semibold");
     $("#bulkUploadTab")?.classList.add("text-gray-600");
     $("#bulkUploadStatus")?.classList.add("hidden");
   }
@@ -606,9 +745,9 @@ function bindGlobalUI(){
   function showBulkUploadTab() {
     $("#addUserForm")?.classList.add("hidden");
     $("#bulkUploadForm")?.classList.remove("hidden");
-    $("#bulkUploadTab")?.classList.add("border-red-600", "text-red-600", "font-semibold");
+    $("#bulkUploadTab")?.classList.add("border-brand-600", "text-brand-600", "font-semibold");
     $("#bulkUploadTab")?.classList.remove("text-gray-600");
-    $("#singleUserTab")?.classList.remove("border-red-600", "text-red-600", "font-semibold");
+    $("#singleUserTab")?.classList.remove("border-brand-600", "text-brand-600", "font-semibold");
     $("#singleUserTab")?.classList.add("text-gray-600");
   }
   
@@ -622,9 +761,9 @@ function bindGlobalUI(){
     const body = Object.fromEntries(fd.entries());
     body.is_admin = !!fd.get("is_admin");
     try {
-      await fetchJSON("/api/admin/users", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
-      $("#addUserModal")?.classList.add("hidden"); $("#addUserModal")?.classList.remove("flex");
-      alert("User created.");
+      const r = await fetchJSON("/api/admin/users", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body) });
+      hideModal("#addUserModal");
+      alert(r.message || "User created.");
       e.target.reset();
     } catch (err) { alert(err.message); }
   });
@@ -663,8 +802,7 @@ function bindGlobalUI(){
       // Auto-close after 3 seconds if no errors
       if (!result.results?.errors?.length) {
         setTimeout(() => {
-          $("#addUserModal")?.classList.add("hidden");
-          $("#addUserModal")?.classList.remove("flex");
+          hideModal("#addUserModal");
         }, 3000);
       }
     } catch (err) {
@@ -814,7 +952,7 @@ function bindGlobalUI(){
         // url / wikipedia
         if (!url) return alert("Please provide a URL.");
         const cacheContent = kind === "url" && document.getElementById("cacheContentCheckbox")?.checked;
-        await fetchJSON(`/api/projects/${currentProject.id}/items`, {
+        const added = await fetchJSON(`/api/projects/${currentProject.id}/items`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -824,6 +962,7 @@ function bindGlobalUI(){
             cacheContent
           })
         });
+        alertFetchWarnings(added.warnings);
       }
 
       addContentForm.reset();
@@ -891,26 +1030,36 @@ async function refreshProjectState(){
   ensureSortable();
 }
 
-// ===================== export (legacy direct download — unused with modal, kept for reference) =====================
-async function doExport(format){
-  if(!currentProject) return;
-  const res = await fetch(`/api/projects/${currentProject.id}/export`, {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({
-      format,
-      includeToc: !!optToc?.checked,
-      showPageNumbers: !!optPageNumbers?.checked
-    })
-  });
-  if(!res.ok){ const t = await res.text(); return alert("Export failed: " + t); }
-  const blob = await res.blob();
-  const cd = res.headers.get("Content-Disposition")||"";
-  const m = /filename="?([^"]+)"?/i.exec(cd);
-  const filename = m ? m[1] : `export.${format}`;
-  const url = URL.createObjectURL(blob);
-  const a = el("a",{href:url,download:filename});
-  document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+// ===================== project files =====================
+// Save a server response as a file, under the name the server gives it
+async function downloadFrom(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
+  const cd = res.headers.get("Content-Disposition") || "";
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(cd)?.[1];
+  const filename = encoded ? decodeURIComponent(encoded) : /filename="?([^";]+)"?/i.exec(cd)?.[1] || "download";
+  const href = URL.createObjectURL(await res.blob());
+  const a = el("a", { href, download: filename });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 10_000);
+  return JSON.parse(decodeURIComponent(res.headers.get("X-Missing-Items") || "[]"));
+}
+
+// One dialog for both ways of starting a project; each needs the copyright confirmation
+function openProjectModal(mode) {
+  const form = $("#projectForm");
+  const copying = mode === "copy";
+  form.reset();
+  form.dataset.mode = mode;
+  form.elements.name.disabled = copying;
+  $("#newProjectNameRow").classList.toggle("hidden", copying);
+  $("#copyProjectNote").classList.toggle("hidden", !copying);
+  $("#copyProjectNote").textContent = copying ? `This makes your own copy of “${currentProject.name}” that you can edit.` : "";
+  $("#projectModalTitle").textContent = copying ? "Copy and Edit" : "New Project";
+  $("#projectSubmit").textContent = copying ? "Create Copy" : "Create Project";
+  showModal("#projectModal");
 }
 
 // ===================== items rendering =====================
@@ -1062,7 +1211,7 @@ async function renderItems(){
       if (canEdit) {
         const checkbox = el("input", {
           type: "checkbox",
-          className: "accent-red-600 cursor-pointer",
+          className: "accent-brand-600 cursor-pointer",
           checked: it.cached_content ? true : false,
           title: it.cached_content ? "Using cached content" : "Fetch fresh content on export"
         });
@@ -1074,6 +1223,7 @@ async function renderItems(){
               body: JSON.stringify({ cache: checkbox.checked })
             });
             it.cached_content = result.cached ? "cached" : null;
+            alertFetchWarnings(result.warnings);
             checkbox.title = result.cached ? "Using cached content" : "Fetch fresh content on export";
           } catch (err) {
             console.error("Failed to toggle cache:", err);

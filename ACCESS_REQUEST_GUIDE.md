@@ -12,9 +12,9 @@ The access request system allows unauthenticated users to request accounts, admi
 2. **Admin Review Interface** - Admins see pending requests in their profile page
 3. **Email Notifications** - Automated emails for:
    - New request notification to admin
-   - Approval email with login credentials to user
+   - Approval email with a set-password link to user
    - Decline email with instructions to user
-4. **Automatic Password Generation** - 12-character random passwords for approved users
+4. **Set-Password Links** - Approved users choose their own password via a single-use link (valid 7 days)
 
 ## User Workflow
 
@@ -47,18 +47,16 @@ In the admin's profile page:
   - Affiliation (if provided)
   - Request date
 - Admin can:
-  - **Approve** - Creates account and sends credentials
+  - **Approve** - Creates account and emails a set-password link
   - **Decline** - Notifies user and allows them to reply
 
 ### 4. Approval
 
 When admin approves:
-- System generates random 12-character password
-- Creates user account with email as username
+- Creates user account with email as username (no usable password yet)
 - User receives email with:
-  - Login credentials (username = email)
-  - Generated password
-  - Instructions to change password after first login
+  - Their username (their email)
+  - A single-use link to choose their password (expires in 7 days)
 
 ### 5. Decline
 
@@ -188,12 +186,12 @@ Hello John,
 
 Your access request to MYOText has been approved!
 
-You can now log in with the following credentials:
+Your MYOText account is ready!
 
 Username: john@example.com
-Password: [generated-password]
 
-Please change your password after your first login.
+Choose your password here (link expires in 7 days):
+https://yourdomain.com/#reset=<token>
 
 Best regards,
 MYOText Team
@@ -220,8 +218,9 @@ MYOText Team
 1. **Email Validation** - Checks if email already exists before creating request
 2. **Duplicate Prevention** - Only one pending request per email allowed
 3. **Admin Authentication** - Approval/decline endpoints require admin privileges
-4. **Secure Password Generation** - Uses cryptographically strong random passwords
-5. **Password Characters** - Excludes ambiguous characters (0, O, 1, l, I)
+4. **No Passwords by Email** - Passwords are hashed (scrypt) and never emailed; users set them via single-use links
+5. **Existing Accounts** - A request for an email that already has an account sends that address a 30-minute password reset link
+6. **Rate Limiting** - Access requests are limited to 5 per hour per IP address
 
 ## Testing Without Mailgun
 
@@ -248,15 +247,13 @@ If Mailgun is not configured:
 - Approve/Decline buttons for each request
 - Shows "No pending requests" when empty
 
-## Password Generation
+## Password Links
 
-Generated passwords:
-- 12 characters long
-- Mix of uppercase, lowercase, and numbers
-- Excludes ambiguous characters (0, O, 1, l, I)
-- Example: `RzN8kPmX4bQv`
-
-Users should change this password after first login using the profile page.
+- Set-password links (approval) expire after 7 days; reset links ("Forgot password?") after 30 minutes
+- Links are single use; only a SHA-256 hash of the token is stored
+- The token is in the URL fragment (`#reset=...`), so it never appears in server logs
+- Setting a new password signs the user out of other sessions
+- Passwords must be at least 12 characters
 
 ## Error Handling
 

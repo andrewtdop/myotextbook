@@ -1,0 +1,48 @@
+/* Tailwind v4 entry point. Build with `npm run build:css` (output: public/styles.css). */
+@import "tailwindcss" source(none);
+@source "../public/*.html";
+@source "../public/*.js";
+
+/* UCO colors. Change the two base values (brand-600 navy, gold-400) and their shades here. */
+@theme {
+  --color-brand-50: #eef4fa;
+  --color-brand-100: #d6e4f1;
+  --color-brand-200: #adc8e2;
+  --color-brand-400: #4f86bb;
+  --color-brand-500: #2f6699;
+  --color-brand-600: #003366;
+  --color-brand-700: #00264d;
+  --color-brand-800: #001a36;
+  --color-brand-900: #000f1f;
+  --color-gold-300: #ffdb4d;
+  --color-gold-400: #ffcc00; /* accents and buttons with navy text; too light for text on white */
+  --color-gold-500: #e6b800;
+}
+
+/* Keep Tailwind v3 defaults the UI was designed with */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  header :focus-visible {
+    outline-color: var(--color-gold-400);
+  }
+}
+
+/* App components (moved from the inline <style> block so the CSP can forbid inline styles) */
+.cell { padding: .5rem; }
+.cell-view { cursor: text; border-radius: .375rem; }
+.cell-view:hover { background: rgba(0,0,0,.05); }
+.cell-input { width: 100%; border: 1px solid #ccc; border-radius: .375rem; padding: .4rem .55rem; color: black; }
+.badge { display:inline-block; padding:.25rem .4rem; border:1px solid #ccc; border-radius:.375rem; font-size:.8rem; color:black; background:#f9f9f9; }
+.drag-handle { user-select: none; }
